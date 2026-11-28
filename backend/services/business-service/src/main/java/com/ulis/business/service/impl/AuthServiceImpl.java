@@ -1,6 +1,7 @@
 package com.ulis.business.service.impl;
 
 import com.ulis.business.config.properties.AuthProperties;
+import com.ulis.business.dto.request.ChangePasswordRequest;
 import com.ulis.business.dto.request.ForgotPasswordRequest;
 import com.ulis.business.dto.request.LoginRequest;
 import com.ulis.business.dto.request.OtpVerifyRequest;
@@ -15,6 +16,7 @@ import com.ulis.business.enums.JwtTokenType;
 import com.ulis.business.enums.UserRole;
 import com.ulis.business.enums.UserStatus;
 import com.ulis.business.repository.UserRepository;
+import com.ulis.business.security.SecurityUtils;
 import com.ulis.business.service.AuthService;
 import com.ulis.business.service.JwtTokenService;
 import com.ulis.business.service.OtpSender;
@@ -217,11 +219,74 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new NotFoundException(messageHelper.getMessage("auth.user.notFound")));
 
+        ensureActiveAndNotBanned(user);
+        sendOtpWithCooldown(user);
+        log.info("Password reset OTP sent for {}", email);
+        return messageHelper.getMessage("auth.password.forgotSent");
+    }
+
+    @Override
+    public String resetPassword(ResetPasswordRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new NotFoundException(messageHelper.getMessage("auth.user.notFound")));
+
+        ensureActiveAndNotBanned(user);
+        validateOtpCode(user, request.getOtpCode());
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        clearOtp(user);
+        user.setUpdatedAt(LocalDateTime.now());
+        user.setUpdatedBy(email);
+        userRepository.save(user);
+        log.info("Password reset completed for {}", email);
+        return messageHelper.getMessage("auth.password.resetSuccess");
+    }
+
+    @Override
+    public String sendChangePasswordOtp() {
+        Long userId = SecurityUtils.currentUser().getId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException(messageHelper.getMessage("auth.user.notFound")));
+
+        ensureActiveAndNotBanned(user);
+        sendOtpWithCooldown(user);
+        log.info("Change password OTP sent for {} (role={})", user.getEmail(), user.getRole());
+        return messageHelper.getMessage("auth.password.changeOtpSent");
+    }
+
+    @Override
+    public String changePassword(ChangePasswordRequest request) {
+        Long userId = SecurityUtils.currentUser().getId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException(messageHelper.getMessage("auth.user.notFound")));
+
+        ensureActiveAndNotBanned(user);
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(messageHelper.getMessage("auth.password.currentInvalid"));
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(messageHelper.getMessage("auth.password.sameAsCurrent"));
+        }
+        validateOtpCode(user, request.getOtpCode());
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        clearOtp(user);
+        user.setUpdatedAt(LocalDateTime.now());
+        user.setUpdatedBy(user.getEmail());
+        userRepository.save(user);
+        log.info("Password changed successfully for {} (role={})", user.getEmail(), user.getRole());
+        return messageHelper.getMessage("auth.password.changeSuccess");
+    }
+
+    private void ensureActiveAndNotBanned(User user) {
         ensureNotBanned(user);
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new BadRequestException(messageHelper.getMessage("auth.login.inactive"));
         }
+    }
 
+    private void sendOtpWithCooldown(User user) {
         LocalDateTime now = LocalDateTime.now();
         if (user.getOtpLastSentAt() != null
                 && ChronoUnit.SECONDS.between(user.getOtpLastSentAt(), now)
@@ -235,32 +300,9 @@ public class AuthServiceImpl implements AuthService {
 
         String otp = applyOtp(user, true);
         user.setUpdatedAt(now);
-        user.setUpdatedBy(email);
+        user.setUpdatedBy(user.getEmail());
         userRepository.save(user);
-        otpSender.send(email, otp);
-        log.info("Password reset OTP sent for {}", email);
-        return messageHelper.getMessage("auth.password.forgotSent");
-    }
-
-    @Override
-    public String resetPassword(ResetPasswordRequest request) {
-        String email = request.getEmail().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new NotFoundException(messageHelper.getMessage("auth.user.notFound")));
-
-        ensureNotBanned(user);
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new BadRequestException(messageHelper.getMessage("auth.login.inactive"));
-        }
-        validateOtpCode(user, request.getOtpCode());
-
-        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        clearOtp(user);
-        user.setUpdatedAt(LocalDateTime.now());
-        user.setUpdatedBy(email);
-        userRepository.save(user);
-        log.info("Password reset completed for {}", email);
-        return messageHelper.getMessage("auth.password.resetSuccess");
+        otpSender.send(user.getEmail(), otp);
     }
 
     // region Private Helper Methods

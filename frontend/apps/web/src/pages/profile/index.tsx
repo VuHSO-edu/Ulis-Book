@@ -22,6 +22,7 @@ import { useMyBookPosts } from '../../services/books';
 import { useMyInvoices } from '../../services/v2';
 import { useAuth } from '../../store/useAuth';
 import { showBhttConfirm } from '../../components/bhtt-confirm';
+import ChangePasswordModal from '../../components/ChangePasswordModal';
 import type { InvoiceItem } from '../../services/mock-data';
 
 const COURSE_CATEGORY_OPTIONS = [
@@ -63,6 +64,7 @@ export default function ProfilePage() {
   const updateMutation = useUpdateProfile();
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'invoices' | 'settings'>('overview');
   const formSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -406,6 +408,14 @@ export default function ProfilePage() {
             </div>
 
             <div style={{ display: 'flex', gap: 10, paddingBottom: 4 }}>
+              <button
+                type="button"
+                className="ulis-secondary-btn-wheat"
+                onClick={() => setChangePasswordOpen(true)}
+              >
+                <MaterialIcon name="lock_reset" size={15} style={{ marginRight: 6 }} />
+                {translate('changePassword:button')}
+              </button>
               <button
                 type="button"
                 className="ulis-secondary-btn-wheat"
@@ -910,6 +920,10 @@ export default function ProfilePage() {
           )}
         </div>
       </div>
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
     </div>
   );
 }

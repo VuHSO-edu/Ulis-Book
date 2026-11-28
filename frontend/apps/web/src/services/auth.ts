@@ -39,6 +39,12 @@ export interface ResetPasswordPayload {
   newPassword: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  otpCode: string;
+  newPassword: string;
+}
+
 export interface UserSummary {
   id: number;
   email: string;
@@ -105,6 +111,12 @@ export const forgotPassword = (data: ForgotPasswordPayload) =>
 
 export const resetPassword = (data: ResetPasswordPayload) =>
   http.post<BaseResponse>('/auth/password/reset', data);
+
+export const sendChangePasswordOtp = () =>
+  http.post<BaseResponse>('/auth/password/change-otp');
+
+export const changePassword = (data: ChangePasswordPayload) =>
+  http.post<BaseResponse>('/auth/password/change', data);
 
 export const peekDevOtp = (email: string) =>
   http.get<BaseResponse<{ email: string; otpCode: string }>>('/auth/otp/dev-peek', {

@@ -1,5 +1,6 @@
 package com.ulis.business.service;
 
+import com.ulis.business.dto.request.ChangePasswordRequest;
 import com.ulis.business.dto.request.ForgotPasswordRequest;
 import com.ulis.business.dto.request.LoginRequest;
 import com.ulis.business.dto.request.OtpVerifyRequest;
@@ -30,4 +31,10 @@ public interface AuthService {
 
     /** Xác minh OTP và đặt mật khẩu mới — OTP một lần, dùng chung hạ tầng OTP. */
     String resetPassword(ResetPasswordRequest request);
+
+    /** Gửi OTP xác nhận đổi mật khẩu tới email của tài khoản đang đăng nhập. */
+    String sendChangePasswordOtp();
+
+    /** Đổi mật khẩu cho tài khoản đang đăng nhập sau khi xác minh mật khẩu hiện tại và OTP. */
+    String changePassword(ChangePasswordRequest request);
 }

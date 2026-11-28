@@ -1,5 +1,6 @@
 package com.ulis.business.controller;
 
+import com.ulis.business.dto.request.ChangePasswordRequest;
 import com.ulis.business.dto.request.ForgotPasswordRequest;
 import com.ulis.business.dto.request.LoginRequest;
 import com.ulis.business.dto.request.OtpVerifyRequest;
@@ -84,5 +85,17 @@ public class AuthController {
     @Operation(summary = "Đặt lại mật khẩu bằng OTP")
     public ResponseEntity<Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return ResponseBuilder.ok(null, authService.resetPassword(request));
+    }
+
+    @PostMapping("/password/change-otp")
+    @Operation(summary = "Gửi OTP xác nhận đổi mật khẩu cho tài khoản đang đăng nhập (user & admin)")
+    public ResponseEntity<Object> sendChangePasswordOtp() {
+        return ResponseBuilder.ok(null, authService.sendChangePasswordOtp());
+    }
+
+    @PostMapping("/password/change")
+    @Operation(summary = "Đổi mật khẩu bằng mật khẩu hiện tại và mã OTP (user & admin)")
+    public ResponseEntity<Object> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return ResponseBuilder.ok(null, authService.changePassword(request));
     }
 }

@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Breadcrumb, MaterialIcon } from '@ulis/components';
 import { translate } from '@ulis/locale';
 import { useAuth } from '../store/useAuth';
 import { useAdminReports } from '../services/admin';
 import { useSystemAppearance } from '../services/v2';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import ReportModal from '../components/ReportModal';
 import NextBookLogo from '../components/NextBookLogo';
 
@@ -12,6 +14,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const { data: reports = [] } = useAdminReports();
   useSystemAppearance();
 
@@ -180,28 +183,49 @@ export default function AdminLayout() {
                 <div style={{ fontSize: 10.5, color: '#10b981', fontWeight: 600 }}>● ADMIN</div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                logout();
-                navigate('/login', { replace: true });
-              }}
-              title={translate('button:logout')}
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 6,
-                border: 'none',
-                background: 'transparent',
-                color: '#64748b',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MaterialIcon name="logout" size={16} />
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                onClick={() => setChangePasswordOpen(true)}
+                title={translate('changePassword:button')}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 6,
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <MaterialIcon name="lock_reset" size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  navigate('/login', { replace: true });
+                }}
+                title={translate('button:logout')}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 6,
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#64748b',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <MaterialIcon name="logout" size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -257,6 +281,10 @@ export default function AdminLayout() {
       </div>
 
       <ReportModal />
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
     </div>
   );
 }
